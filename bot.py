@@ -243,7 +243,6 @@ async def handle_text_search(message: types.Message):
         if not tracks:
             await wait_msg.edit_text("😔 Hech narsa topilmadi. Boshqacha yozib ko‘ring.")
             return
-
         SEARCH_CACHE[message.from_user.id] = tracks
         text_lines = [f"🎧 **{query}** bo‘yicha natijalar:\n"]
         buttons = []

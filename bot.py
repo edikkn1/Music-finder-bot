@@ -20,6 +20,26 @@ shazam = Shazam()
 async def start_cmd(message: types.Message):
     await message.answer("Salom! Menga Instagram, TikTok, YouTube linkini yoki video tashlang — ichidagi musiqani topib beraman.")
 
+def download_mp3_smart(query, msg_id):
+    ydl_opts = {
+        'format': 'bestaudio/best',
+        'outtmpl': f"song_{msg_id}.%(ext)s",
+        'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}],
+        'quiet': True,
+        'noplaylist': True,
+        'ignoreerrors': True,
+        'max_downloads': 1
+    }
+    for source in [f"scsearch5:{query}", f"ytsearch3:{query} audio"]:
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([source])
+        except Exception:
+            pass
+        if os.path.exists(f"song_{msg_id}.mp3"):
+            return True
+    return False
+
 async def process_audio(file_path, message: types.Message):
     status_msg = await message.answer("🔍 Musiqa qidirilmoqda...")
     wav_file = f"audio_{message.message_id}.wav"
@@ -42,19 +62,12 @@ async def process_audio(file_path, message: types.Message):
         query = f"{subtitle} - {title}"
         await status_msg.edit_text(f"🎵 Topildi: **{query}**\n⬇️ MP3 yuklanmoqda...", parse_mode="Markdown")
 
-        ydl_opts = {
-            'format': 'bestaudio/best',
-            'outtmpl': f"song_{message.message_id}.%(ext)s",
-            'postprocessors': [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}],
-            'quiet': True,
-            'noplaylist': True
-        }
-
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([f"scsearch1:{query}"])
-
-        await message.answer_audio(FSInputFile(mp3_file), title=title, performer=subtitle)
-        await status_msg.delete()
+        ok = await asyncio.to_thread(download_mp3_smart, query, message.message_id)
+        if ok and os.path.exists(mp3_file):
+            await message.answer_audio(FSInputFile(mp3_file), title=title, performer=subtitle)
+            await status_msg.delete()
+        else:
+            await status_msg.edit_text(f"🎵 Topildi: **{query}**\n😔 Lekin bu qo‘shiqning ochiq MP3 faylini yuklab bo‘lmadi (mualliflik huquqi bilan himoyalangan).", parse_mode="Markdown")
     except Exception as e:
         logging.error(f"Audio xatosi: {e}")
         await status_msg.edit_text(f"❌ Xatolik yuz berdi: {str(e)[:100]}")

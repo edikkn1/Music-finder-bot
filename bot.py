@@ -1,7 +1,7 @@
-
 import os
 import asyncio
 import logging
+import aiohttp
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
@@ -42,12 +42,8 @@ async def process_audio(file_path, message: types.Message):
             'noplaylist': True
         }
 
-        try:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([f"scsearch1:{query}"])
-        except Exception:
-            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-                ydl.download([f"ytsearch1:{query}"])
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([f"scsearch1:{query}"])
 
         await message.answer_audio(FSInputFile(mp3_file), title=title, performer=subtitle)
         await status_msg.delete()
@@ -59,6 +55,17 @@ async def process_audio(file_path, message: types.Message):
             os.remove(file_path)
         if os.path.exists(mp3_file):
             os.remove(mp3_file)
+
+async def download_instagram_fallback(url, file_path):
+    alt_url = url.replace("instagram.com", "kkinstagram.com")
+    ydl_opts = {
+        'format': 'best',
+        'outtmpl': file_path,
+        'quiet': True,
+        'http_headers': {'User-Agent': 'TelegramBot (like TwitterBot)'}
+    }
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        ydl.download([alt_url])
 
 @dp.message(F.video | F.audio | F.voice)
 async def handle_media(message: types.Message):
@@ -82,13 +89,16 @@ async def handle_link(message: types.Message):
         }
     }
     try:
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
+        if "instagram.com" in url:
+            await download_instagram_fallback(url, file_path)
+        else:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([url])
         await wait_msg.delete()
         await process_audio(file_path, message)
     except Exception as e:
         logging.error(f"Link xatosi: {e}")
-        await wait_msg.edit_text("❌ Linkdan videoni yuklab bo‘lmadi (profil yopiq yoki server bloklangan). Videoni o‘zini fayl qilib tashlab ko‘ring!")
+        await wait_msg.edit_text("❌ Linkdan videoni yuklab bo‘lmadi. Videoni o‘zini fayl qilib tashlab ko‘ring!")
 
 async def handle(request):
     return web.Response(text="Bot ishlamoqda!")

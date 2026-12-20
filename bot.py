@@ -260,3 +260,50 @@ async def handle_text_search(message: types.Message):
             buttons.append(row)
 
         kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+                await wait_msg.edit_text("\n".join(text_lines), reply_markup=kb, parse_mode="Markdown")
+    except Exception:
+        await wait_msg.edit_text("❌ Qidiruvda xatolik yuz berdi.")
+
+@dp.callback_query(F.data.startswith("dl_"))
+async def cb_download_track(call: types.CallbackQuery):
+    idx = int(call.data.split("_")[1])
+    tracks = SEARCH_CACHE.get(call.from_user.id)
+    if not tracks or idx >= len(tracks):
+        await call.answer("⏳ Eski qidiruv, nomini qayta yozing!", show_alert=True)
+        return
+
+    track = tracks[idx]
+    await call.answer("⬇️ Yuklanmoqda...")
+    status = await call.message.answer(f"⬇️ **{track['title']}** yuklanmoqda...", parse_mode="Markdown")
+    file_tag = f"{call.message.message_id}_{idx}"
+    mp3_file = f"track_{file_tag}.mp3"
+    try:
+        ok = await asyncio.to_thread(download_by_url, track['url'], file_tag)
+        if ok and os.path.exists(mp3_file):
+            await call.message.answer_audio(FSInputFile(mp3_file), title=track['title'])
+            await status.delete()
+        else:
+            await status.edit_text("😔 Bu trek pullik (DRM himoyalangan), boshqa raqamni bosib ko‘ring!")
+    except Exception:
+        await status.edit_text("😔 Yuklab bo‘lmadi, boshqa raqamni tanlang.")
+    finally:
+        if os.path.exists(mp3_file):
+            os.remove(mp3_file)
+
+async def handle(request):
+    return web.Response(text="Bot ishlamoqda!")
+
+async def start_web():
+    app = web.Application()
+    app.router.add_get("/", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080)))
+    await site.start()
+
+async def main():
+    await asyncio.gather(start_web(), dp.start_polling(bot))
+
+if __name__ == "__main__":
+    asyncio.run(main())
+

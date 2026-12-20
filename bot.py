@@ -1,6 +1,7 @@
 import os
 import asyncio
 import logging
+from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
 from aiogram.types import FSInputFile
@@ -45,7 +46,7 @@ async def process_audio(file_path, message: types.Message):
         await status_msg.delete()
         if os.path.exists(mp3_file):
             os.remove(mp3_file)
-    except Exception as e:
+    except Exception:
         await status_msg.edit_text("❌ Xatolik yuz berdi. Boshqa video yoki link yuborib ko‘ring.")
     finally:
         if os.path.exists(file_path):
@@ -77,8 +78,19 @@ async def handle_link(message: types.Message):
     except Exception:
         await wait_msg.edit_text("❌ Linkdan videoni yuklab bo‘lmadi (profil yopiq bo‘lishi mumkin).")
 
+async def handle(request):
+    return web.Response(text="Bot ishlamoqda!")
+
+async def start_web():
+    app = web.Application()
+    app.router.add_get("/", handle)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", int(os.environ.get("PORT", 8080)))
+    await site.start()
+
 async def main():
-    await dp.start_polling(bot)
+    await asyncio.gather(start_web(), dp.start_polling(bot))
 
 if __name__ == "__main__":
     asyncio.run(main())

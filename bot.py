@@ -1,7 +1,7 @@
 import os
 import asyncio
 import logging
-import aiohttp
+import subprocess
 from aiohttp import web
 from aiogram import Bot, Dispatcher, types, F
 from aiogram.filters import Command
@@ -22,9 +22,17 @@ async def start_cmd(message: types.Message):
 
 async def process_audio(file_path, message: types.Message):
     status_msg = await message.answer("🔍 Musiqa qidirilmoqda...")
+    wav_file = f"audio_{message.message_id}.wav"
     mp3_file = f"song_{message.message_id}.mp3"
     try:
-        out = await shazam.recognize(file_path)
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", file_path, "-vn", "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2", wav_file],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=True
+        )
+
+        out = await shazam.recognize(wav_file)
         if not out.get("track"):
             await status_msg.edit_text("😔 Afsus, bu videodagi musiqani topa olmadim.")
             return
@@ -49,12 +57,11 @@ async def process_audio(file_path, message: types.Message):
         await status_msg.delete()
     except Exception as e:
         logging.error(f"Audio xatosi: {e}")
-        await status_msg.edit_text(f"❌ MP3 yuklashda xatolik: {str(e)[:100]}")
+        await status_msg.edit_text(f"❌ Xatolik yuz berdi: {str(e)[:100]}")
     finally:
-        if os.path.exists(file_path):
-            os.remove(file_path)
-        if os.path.exists(mp3_file):
-            os.remove(mp3_file)
+        for f in (file_path, wav_file, mp3_file):
+            if os.path.exists(f):
+                os.remove(f)
 
 async def download_instagram_fallback(url, file_path):
     alt_url = url.replace("instagram.com", "kkinstagram.com")

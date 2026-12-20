@@ -47,7 +47,7 @@ async def check_sub(user_id):
 def sub_keyboard():
     ch = CHANNEL_ID.replace("@", "")
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="📢 Kanalga obuna bo‘lish", url=f"https://t.me{ch}")],
+        [InlineKeyboardButton(text="📢 Kanalga obuna bo‘lish", url=f"https://t.me/{ch}")],
         [InlineKeyboardButton(text="✅ Tekshirish", callback_data="check_sub")]
     ])
 

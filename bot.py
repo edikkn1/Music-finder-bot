@@ -80,7 +80,7 @@ async def admin_cmd(message: types.Message):
     await message.answer(
         f"👑 **Admin Panel**\n\n"
         f"👥 Jami foydalanuvchilar: **{len(users)} ta**\n\n"
-        f"📢 Hammaga xabar yuborish:\n`/send Xabar matni`",
+        f"📢 Hammaga xabar yuborish:\n/send Xabar matni",
         parse_mode="Markdown"
     )
 
@@ -90,7 +90,7 @@ async def broadcast_cmd(message: types.Message):
         return
     text = message.text.replace("/send", "", 1).strip()
     if not text:
-        await message.answer("❗ Namuna: `/send Hammaga salom!`", parse_mode="Markdown")
+        await message.answer("❗ Namuna: /send Hammaga salom!")
         return
     users = load_users()
     sent = 0
@@ -250,8 +250,8 @@ async def handle_text_search(message: types.Message):
         row = []
         for idx, t in enumerate(tracks, 1):
             mins, secs = divmod(t['duration'], 60)
-            dur = f"{mins}:{secs:02d}" if t['duration'] else ""
-            text_lines.append(f"**{idx}.** {t['title']} `{dur}`")
+            dur = f"[{mins}:{secs:02d}]" if t['duration'] else ""
+            text_lines.append(f"**{idx}.** {t['title']} {dur}")
             row.append(InlineKeyboardButton(text=str(idx), callback_data=f"dl_{idx-1}"))
             if len(row) == 4:
                 buttons.append(row)

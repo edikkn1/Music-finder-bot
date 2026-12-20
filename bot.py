@@ -258,8 +258,8 @@ async def handle_text_search(message: types.Message):
         if row:
             buttons.append(row)
 
-        kb = InlineKeyboardMarkup(inline_keyboard=buttons)
-            await wait_msg.edit_text("\n".join(text_lines), reply_markup=kb, parse_mode="Markdown")
+            kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+             await wait_msg.edit_text("\n".join(text_lines), reply_markup=kb, parse_mode="Markdown")
     except Exception:
         await wait_msg.edit_text("❌ Qidiruvda xatolik yuz berdi.")
 
